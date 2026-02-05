@@ -12,6 +12,26 @@ app.get("/", (req, res) => {
   res.send("API Mini Medium jalan");
 });
 
+// GET POST BY ID (untuk halaman edit)
+app.get("/posts/id/:id", (req, res) => {
+  const { id } = req.params;
+
+  const sql = "SELECT * FROM posts WHERE id = ?";
+
+  db.query(sql, [id], (err, result) => {
+    if (err) {
+      console.log(err);
+      return res.status(500).send("Gagal mengambil artikel");
+    }
+
+    if (result.length === 0) {
+      return res.status(404).send("Artikel tidak ditemukan");
+    }
+
+    res.json(result[0]);
+  });
+});
+
 // CREATE POST
 app.post("/posts", (req, res) => {
   const { title, content } = req.body;
@@ -62,6 +82,45 @@ app.get("/posts/:slug", (req, res) => {
     }
 
     res.json(result[0]);
+  });
+});
+
+// UPDATE POST
+app.put("/posts/:id", (req, res) => {
+  const { id } = req.params;
+  const { title, content } = req.body;
+
+  const slug = title.toLowerCase().replace(/ /g, "-");
+
+  const sql = `
+    UPDATE posts 
+    SET title = ?, slug = ?, content = ?
+    WHERE id = ?
+  `;
+
+  db.query(sql, [title, slug, content, id], (err, result) => {
+    if (err) {
+      console.log(err);
+      return res.status(500).send("Gagal update artikel");
+    }
+
+    res.send("Artikel berhasil diupdate");
+  });
+});
+
+// DELETE POST
+app.delete("/posts/:id", (req, res) => {
+  const { id } = req.params;
+
+  const sql = "DELETE FROM posts WHERE id = ?";
+
+  db.query(sql, [id], (err, result) => {
+    if (err) {
+      console.log(err);
+      return res.status(500).send("Gagal menghapus artikel");
+    }
+
+    res.send("Artikel berhasil dihapus");
   });
 });
 
