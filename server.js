@@ -13,23 +13,20 @@ app.get("/", (req, res) => {
 });
 
 // GET POST BY ID (untuk halaman edit)
-app.get("/posts/id/:id", (req, res) => {
+app.put("/posts/:id", async (req, res) => {
+  const { title, content } = req.body;
   const { id } = req.params;
 
-  const sql = "SELECT * FROM posts WHERE id = ?";
+  const slug = title
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, "")
+    .replace(/\s+/g, "-");
 
-  db.query(sql, [id], (err, result) => {
-    if (err) {
-      console.log(err);
-      return res.status(500).send("Gagal mengambil artikel");
-    }
+  await db.query("UPDATE posts SET title=?, content=?, slug=? WHERE id=?", [title, content, slug, id]);
 
-    if (result.length === 0) {
-      return res.status(404).send("Artikel tidak ditemukan");
-    }
+  const [post] = await db.query("SELECT * FROM posts WHERE id=?", [id]);
 
-    res.json(result[0]);
-  });
+  res.json(post[0]);
 });
 
 // CREATE POST
@@ -90,7 +87,10 @@ app.put("/posts/:id", (req, res) => {
   const { id } = req.params;
   const { title, content } = req.body;
 
-  const slug = title.toLowerCase().replace(/ /g, "-");
+  const slug = title
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, "")
+    .replace(/\s+/g, "-");
 
   const sql = `
     UPDATE posts 
@@ -98,13 +98,18 @@ app.put("/posts/:id", (req, res) => {
     WHERE id = ?
   `;
 
-  db.query(sql, [title, slug, content, id], (err, result) => {
+  db.query(sql, [title, slug, content, id], (err) => {
     if (err) {
       console.log(err);
       return res.status(500).send("Gagal update artikel");
     }
 
-    res.send("Artikel berhasil diupdate");
+    // ⬇️ WAJIB return post terbaru
+    db.query("SELECT * FROM posts WHERE id = ?", [id], (err, result) => {
+      if (err) return res.status(500).send("Error ambil data");
+
+      res.json(result[0]);
+    });
   });
 });
 
