@@ -9,9 +9,9 @@ const db = mysql.createConnection({
 
 db.connect((err) => {
   if (err) {
-    console.log("Database gagal konek ❌", err);
+    console.log("Database gagal konek", err);
   } else {
-    console.log("Database terkoneksi ✅");
+    console.log("Database terkoneksi");
   }
 });
 
